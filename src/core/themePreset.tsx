@@ -22,7 +22,7 @@ function resolveThemePreset(): string {
   if (isBuiltinPreset(fromUrl)) return fromUrl;
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) return stored;
-  return THEME_PRESET || 'dashboard';
+  return THEME_PRESET || 'classic';
 }
 
 function pathForPreset(preset: string): string {

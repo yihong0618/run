@@ -19,7 +19,7 @@ const themes: Record<string, LazyExoticComponent<ComponentType>> = {
 
 function ThemeContent() {
   const { preset } = useThemePreset();
-  const ThemeComponent = themes[preset] ?? themes.dashboard;
+  const ThemeComponent = themes[preset] ?? themes.classic;
 
   return (
     <>

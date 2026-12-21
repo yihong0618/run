@@ -430,7 +430,7 @@ mapbox_token: 'your-token-here'   # https://account.mapbox.com
 avatar: 'https://...'              # 头像 URL
 locale: zh                         # zh | en
 theme: dark                        # system | light | dark
-theme_preset: dashboard            # 默认界面主题：dashboard | classic | 自定义（页面顶部栏可实时切换）
+theme_preset: classic             # 默认界面主题：dashboard | classic | 自定义（页面顶部栏可实时切换）
 
 goals:
   Run:

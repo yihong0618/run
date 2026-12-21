@@ -427,7 +427,7 @@ mapbox_token: 'your-token-here'   # https://account.mapbox.com
 avatar: 'https://...'              # Profile avatar URL
 locale: zh                         # zh | en
 theme: dark                        # system | light | dark
-theme_preset: dashboard            # default theme: dashboard | classic | custom (switchable at runtime)
+theme_preset: classic             # default theme: dashboard | classic | custom (switchable at runtime)
 
 goals:
   Run:
