@@ -1,5 +1,6 @@
 import type { Activity } from '../types';
 import { useLocale } from '../hooks/useLocale';
+import { ThemePresetSwitcher } from './ThemePresetSwitcher';
 
 type Page = 'home' | 'tracks' | 'summary';
 
@@ -17,18 +18,22 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
   const navItems: { label: string; page: Page }[] = [
     { label: t('home'), page: 'home' },
     { label: t('tracks'), page: 'tracks' },
-    { label: 'Summary', page: 'summary' },
+    { label: t('summary'), page: 'summary' },
   ];
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-bg)]/70 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        {/* Logo */}
-        <div className="flex items-center gap-2">
-          <span className="text-xl font-bold text-[var(--color-text)]">
-            RUNNING<span className="text-[var(--color-run)]">.</span>PAGE
-          </span>
-        </div>
+        {/* Logo → home */}
+        <button
+          type="button"
+          onClick={() => onNavigate('home')}
+          aria-label={locale === 'zh' ? '回到首页' : 'Go to home'}
+          title={locale === 'zh' ? '回到首页' : 'Go to home'}
+          className="cursor-pointer border-0 bg-transparent p-0 text-xl font-bold text-[var(--color-text)]"
+        >
+          RUNNING<span className="text-[var(--color-run)]">.</span>PAGE
+        </button>
 
         {/* Right nav */}
         <div className="flex flex-wrap items-center gap-3 sm:gap-6">
@@ -48,6 +53,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             </button>
           ))}
           <button
+            type="button"
             aria-label={
               locale === 'zh'
                 ? dark
@@ -99,8 +105,11 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
               </svg>
             )}
           </button>
+          <ThemePresetSwitcher />
           <button
+            type="button"
             onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
+            aria-label={locale === 'zh' ? 'Switch to English' : '切换中文'}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)]"
             title={locale === 'zh' ? 'Switch to English' : '切换中文'}
           >
@@ -110,6 +119,7 @@ export function Header({ dark, toggleTheme, page, onNavigate }: HeaderProps) {
             href="https://github.com/yihong0618/running_page"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="GitHub"
             className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-muted)] transition-colors hover:bg-[var(--color-card)] hover:text-[var(--color-text)]"
             title="GitHub"
           >

@@ -37,9 +37,6 @@ body {
   color: var(--color-text);
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  transition:
-    background-color 0.3s,
-    color 0.3s;
 }
 
 /* Keep dashboard controls usable without changing the classic theme. */
@@ -56,6 +53,60 @@ body {
 .dashboard [tabindex]:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+.dashboard .track-thumb:focus-visible {
+  /* .track-cell uses content-visibility (paint containment), so draw inside,
+     leaving a 1px gap inside the 2px inset selection ring. */
+  outline-offset: -5px;
+}
+.dashboard svg .province-path:focus {
+  /* Outlines on SVG shapes render as a clipped bounding box; highlight the shape. */
+  outline: none;
+}
+.dashboard svg .province-path:focus-visible {
+  stroke: var(--color-text);
+  stroke-width: 1;
+}
+.dashboard
+  svg
+  .province-path[data-visited='true']:not([data-selected='true']):hover {
+  fill: color-mix(in srgb, var(--color-accent) 80%, transparent);
+}
+@keyframes heatmapFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes heatmapExpandDown {
+  from {
+    opacity: 0;
+    transform: scaleY(0.92) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1) translateY(0);
+  }
+}
+.dashboard .heatmap-all-years {
+  transform-origin: top center;
+  animation: heatmapExpandDown 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.dashboard .heatmap-year-row {
+  animation: heatmapFadeSlideIn 0.32s ease-out both;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 150px;
+}
+.dashboard .exporting .heatmap-year-row {
+  content-visibility: visible;
+}
+.dashboard .heatmap-day {
+  width: var(--hm-cell, 12px);
+  height: var(--hm-cell, 12px);
 }
 .dashboard th,
 .dashboard td {

@@ -1,12 +1,13 @@
 import {
   lazy,
-  type LazyExoticComponent,
-  type ComponentType,
   Suspense,
+  type ComponentType,
+  type LazyExoticComponent,
 } from 'react';
-import { LocaleProvider } from './hooks/useLocale';
-import { THEME_PRESET } from './config';
+import { LocaleProvider, useLocale } from './hooks/useLocale';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ThemeProvider } from './core/theme';
+import { ThemePresetProvider, useThemePreset } from './core/themePreset';
 
 // 主题注册表 — 新增主题时在此处注册，并在 src/themes/ 下创建对应文件夹
 const themes: Record<string, LazyExoticComponent<ComponentType>> = {
@@ -16,32 +17,49 @@ const themes: Record<string, LazyExoticComponent<ComponentType>> = {
   // 'my-theme': lazy(() => import('./themes/my-theme')),
 };
 
-const ThemeComponent = themes[THEME_PRESET] ?? themes['dashboard'];
+function ThemeContent() {
+  const { preset } = useThemePreset();
+  const ThemeComponent = themes[preset] ?? themes.dashboard;
+
+  return (
+    <>
+      <ErrorBoundary>
+        <Suspense fallback={<AppLoading />}>
+          <ThemeComponent key={preset} />
+        </Suspense>
+      </ErrorBoundary>
+    </>
+  );
+}
+
+function AppLoading() {
+  const { t } = useLocale();
+  return (
+    <div
+      style={{
+        display: 'flex',
+        minHeight: '100vh',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: '#8b949e',
+        fontSize: '0.875rem',
+        fontFamily:
+          "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      }}
+    >
+      {t('loading')}
+    </div>
+  );
+}
 
 export default function App() {
   return (
-    <LocaleProvider>
-      <ErrorBoundary>
-        <Suspense
-          fallback={
-            <div
-              className="flex min-h-screen items-center justify-center"
-              style={{ backgroundColor: 'var(--color-bg, #0d1117)' }}
-            >
-              <div
-                style={{
-                  color: 'var(--color-muted, #8b949e)',
-                  fontSize: '0.875rem',
-                }}
-              >
-                Loading...
-              </div>
-            </div>
-          }
-        >
-          <ThemeComponent />
-        </Suspense>
-      </ErrorBoundary>
-    </LocaleProvider>
+    <ThemeProvider>
+      <LocaleProvider>
+        <ThemePresetProvider>
+          <ThemeContent />
+        </ThemePresetProvider>
+      </LocaleProvider>
+    </ThemeProvider>
   );
 }

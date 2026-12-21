@@ -86,7 +86,7 @@ R.I.P. 希望大家都能健康顺利的跑过终点，逝者安息。
 | [hanpei](https://running.nexts.top)               | <https://running.nexts.top>                    | Garmin-cn   |
 | [liugezhou](https://github.com/liugezhou)         | <https://run.liugezhou.online>                 | Strava      |
 | [zhubao315](https://github.com/zhubao315)         | <https://zhubao315.github.io/running>          | Strava      |
-| [Jason Tan](https://github.com/Jason-cqtan)       | <https://jason-cqtan.github.io/running_page>   | Nike        |
+| [Jason Tan](https://github.com/Jason-cqtan)       | <https://jason-cqtan.github.io/lifelog/>       | Garmin-cn   |
 | [Conge](https://github.com/conge)                 | <https://conge.github.io/running_page>         | Strava      |
 | [cvvz](https://github.com/cvvz)                   | <https://cvvz.github.io/running>               | Strava      |
 | [zHElEARN](https://github.com/zHElEARN)           | <https://workouts.zhelearn.com>                | Strava      |
@@ -111,7 +111,7 @@ R.I.P. 希望大家都能健康顺利的跑过终点，逝者安息。
 | [Ryan](https://github.com/85Ryan)                 | <https://85ryan.github.io/gooorun/>            | Strava      |
 | [PPZ](https://github.com/8824PPZ)                 | <https://run.dudubbbbbbbbb.top/>               | Strava      |
 | [Yer1k](https://github.com/Yer1k)                 | <https://running.yer1k.com/>                   | Strava      |
-| [AlienVision](https://github.com/weaming)         | <https://run.drink.cafe/>                      | Strava      |
+| [AlienVision](https://github.com/weaming)         | <https://run.bitsflow.org/>                      | Strava      |
 | [Vensent](https://github.com/Vensent)             | <https://vensent.github.io/workouts_page/>     | Garmin      |
 | [Zeonsing](https://github.com/NoonieBao)          | <https://run.jogzeal.com/>                     | Coros       |
 | [yaoper](https://github.com/yaoper)               | <https://running.yaoper.cn>                    | codoon      |
@@ -129,7 +129,9 @@ R.I.P. 希望大家都能健康顺利的跑过终点，逝者安息。
 | [Niewei Yang](https://github.com/Niewei-Yang)     | <https://neewii-worksout.vercel.app/>          | Strava      |
 | [RUN.LOG](https://github.com/bzzd2001)            | <https://run.731558.xyz:6881/>                 | Strava      |
 | [StoneRicky](https://github.com/StoneRicky)       | <https://stonericky.github.io/running_page/>   | COROS       |
-| [coutureone](https://github.com/coutureone)          | <https://run.xcouture.cc/>                     | Garmin      |
+| [coutureone](https://github.com/coutureone)       | <https://run.xcouture.cc/>                     | Garmin      |
+| [yifeigit](https://github.com/yifeigit)           | <https://yifeigit.github.io/running_page//>    | Garmin      |
+| [orangeboyChen](https://github.com/orangeboyChen) | <https://blog.nowcent.cn/activities/>          | 苹果健康    |
 </details>
 
 ## 它是怎么工作的
@@ -230,6 +232,32 @@ python run_page/strava_web_sync.py <JWT> --days 7 --only-run
 - 可选 Variable：`STRAVA_WEB_DAYS`（默认 7）
 
 > ⚠️ JWT 约 30 天过期，过期后需重新从浏览器复制更新 `STRAVA_JWT`。
+
+## Health Auto Export
+
+通过 [Health Auto Export Workouts JSON v2](https://help.healthyapps.dev/en/health-auto-export/export-format/workouts/) 导入 Apple Health 中的跑步记录。可以传入一个 JSON 文件，也可以传入存放导出文件的目录。
+
+1. 在 Health Auto Export 里选择 **锻炼（Workouts）**、**JSON** 和 **Version 2**。保留距离字段，关闭单位本地化。想在地图上显示户外路线时，打开路线数据导出。跑步机记录可以不带 GPS。
+2. 安装 Python 依赖后，在仓库根目录运行。
+
+   ```bash
+   python run_page/health_auto_export_sync.py /path/to/workouts.json
+   ```
+
+导入会更新活动数据库并重新生成 `src/static/activities.json`。运动时长取导出的 workout duration，总用时取开始到结束的时间差。同一条记录重复导入会更新原记录。导入会对比存量跑步的开始时间、距离和时长。匹配到已有活动时保留原记录。需要限制回溯范围时，可以用 `--since 2026-01-01T00:00:00+08:00`。先试跑可以用 `--db` 和 `--output` 指向临时文件。
+
+导入前先配置轨迹隐私范围。导入器会先裁剪 GPS 轨迹，再写入 SQLite，并保存运动 ID 的哈希值。缩小隐私范围后，可重新导入原始文件以恢复此前裁掉的轨迹点。
+
+原始导出放在仓库外。发布前检查生成的 JSON 和地图，尤其是轨迹起终点。自动化时，可以等导出文件同步到本地目录，再用同一条命令导入。
+
+### 用 GitHub Actions 每天从 Google Drive 拉取
+
+1. 在 HAE 添加 [Google Drive 自动化](https://help.healthyapps.dev/en/health-auto-export/automations/google-drive/)，设置为 Workouts、JSON、Version 2。指定专用目录，手动上传一份样本。
+2. 在 Google Cloud 启用 Drive API，创建专用服务账号和 JSON 密钥。在 Drive 里把导出目录以查看者权限共享给服务账号。
+3. 在仓库的 Settings → Secrets and variables → Actions 中，把密钥 JSON 存为 Secret `HAE_DRIVE_SERVICE_ACCOUNT_JSON`。把导出目录 URL 里 `/folders/` 后的 ID 存为 `HAE_DRIVE_FOLDER_ID`，Secret 或 Variable 均可。
+4. 手动运行 Run Data Sync，勾选 **Verify Google Drive import without publishing**。预览通过后，把仓库变量 `RUN_TYPE` 设为 `health_auto_export`，使用现有的每日调度。
+
+Workflow 从专用目录读取 JSON 文件，并在退出时清理原始下载。预览使用临时数据库，跳过数据推送和站点发布。
 
 ## TUI（终端界面）
 
@@ -381,7 +409,9 @@ Running Page 3.0 引入了可插拔的主题架构。内置主题包括 **Dashbo
 
 ### 切换主题
 
-编辑 `config.yml`，重新构建即可：
+无需分开构建或重新构建，所有内置主题打包在同一份产物中。直接点击页面顶部栏图标区的主题切换按钮（Dashboard 为地图图标，Classic 为网格图标）即可实时切换，选择会自动记忆在浏览器中；也可以通过 URL 参数 `?theme=classic` 或 `?theme=dashboard` 直接打开对应主题。
+
+`config.yml` 中的 `theme_preset` 仅设置首次访问的默认主题：
 
 ```yaml
 # dashboard | classic | 自定义
@@ -400,7 +430,7 @@ mapbox_token: 'your-token-here'   # https://account.mapbox.com
 avatar: 'https://...'              # 头像 URL
 locale: zh                         # zh | en
 theme: dark                        # system | light | dark
-theme_preset: dashboard            # dashboard | classic | 自定义
+theme_preset: dashboard            # 默认界面主题：dashboard | classic | 自定义（页面顶部栏可实时切换）
 
 goals:
   Run:
@@ -428,6 +458,19 @@ IGNORE_BEFORE_SAVING = 1
 
 > 你可以使用`
 Google Maps` 的 [互动式多段线编码器实用程序](https://developers.google.com/maps/documentation/utilities/polylineutility)，来制作你的 `IGNORE_POLYLINE`。如果你在中国，请使用卫星图制作，避免火星坐标漂移。
+
+### 室内运动路线
+
+缺少 GPS 的活动会保留原有的路线、活动子类型和位置信息。
+在仪表盘或经典地图中选中此类活动时，地图会显示该活动之前最近一次具有有效 GPS
+轨迹的活动，并提示所显示路线的来源。如果此前没有有效轨迹，则不显示替代路线。
+此回退仅用于展示，不会改变活动距离、导出数据或数据库。配置的隐私过滤仍然会应用于导出路线。
+
+从数据库生成 SVG 海报时，网格布局会跳过所存路线为空字符串或 NULL 的活动。
+其他布局仍将这些活动的日期和距离计入统计，不会使用前端的替代路线。
+
+已存入 `run_page/data.db` 的生成路线无法可靠地与原始路线区分。
+如需替换这些路线，请重新导入原始活动数据。
 
 ## 下载数据到本地
 

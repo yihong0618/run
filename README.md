@@ -108,7 +108,7 @@ English | [简体中文](https://github.com/yihong0618/running_page/blob/master/
 | [Ryan](https://github.com/85Ryan)                    | <https://85ryan.github.io/gooorun/>            | Strava      |
 | [PPZ](https://github.com/8824PPZ)                    | <https://run.dudubbbbbbbbb.top/>               | Strava      |
 | [Yer1k](https://github.com/Yer1k)                    | <https://running.yer1k.com/>                   | Strava      |
-| [AlienVision](https://github.com/weaming)            | <https://run.drink.cafe/>                      | Strava      |
+| [AlienVision](https://github.com/weaming)            | <https://run.bitsflow.org/>                      | Strava      |
 | [闻笑忘](https://wenxiaowan.com)                     | <https://wenxiaowan.com>                       | 苹果健身    |
 | [Vensent](https://github.com/Vensent)                | <https://vensent.github.io/workouts_page/>     | Garmin      |
 | [Zeonsing](https://github.com/NoonieBao)             | <https://run.jogzeal.com/>                     | Coros       |
@@ -133,6 +133,8 @@ English | [简体中文](https://github.com/yihong0618/running_page/blob/master/
 | [RUN.LOG](https://github.com/bzzd2001)               | <https://run.731558.xyz:6881/>                 | Strava      |
 | [StoneRicky](https://github.com/StoneRicky)          | <https://stonericky.github.io/running_page/>   | COROS       |
 | [coutureone](https://github.com/coutureone)          | <https://run.xcouture.cc/>                     | Garmin      |
+| [yifeigit](https://github.com/yifeigit)           | <https://yifeigit.github.io/running_page//>    | Garmin      |
+| [orangeboyChen](https://github.com/orangeboyChen)    | <https://blog.nowcent.cn/activities/>          | Apple Health |
 </details>
 
 ## How it works
@@ -144,7 +146,7 @@ English | [简体中文](https://github.com/yihong0618/running_page/blob/master/
 1. GitHub Actions automatically synchronizes running data and generates page displays
 2. Support for Vercel (recommended) and GitHub Pages automated deployment
 3. React Hooks
-4. Mapbox for map display
+4. Free MapCN map tiles by default, with optional Mapbox, MapTiler and Stadia Maps
 5. Supports most sports apps such as nike strava...
 6. Support for metric and imperial units
 7. Terminal UI (TUI) for browsing activities locally
@@ -220,6 +222,32 @@ python run_page/strava_web_sync.py <JWT> --days 7 --only-run
 - Optional Variable `STRAVA_WEB_DAYS` (default: 7)
 
 > ⚠️ The JWT expires in ~30 days. Refresh `STRAVA_JWT` by re-copying it from the browser when it does.
+
+## Health Auto Export
+
+Import running workouts from Apple Health using a [Health Auto Export Workouts JSON v2](https://help.healthyapps.dev/en/health-auto-export/export-format/workouts/) file or a directory of exports.
+
+1. In Health Auto Export, select **Workouts**, **JSON**, and **Version 2**. Include distance and enable **Include Route Data** for outdoor maps. Disable localized units. Treadmill runs can be imported without GPS.
+2. After installing the Python dependencies, run the importer from the repository root.
+
+   ```bash
+   python run_page/health_auto_export_sync.py /path/to/workouts.json
+   ```
+
+The importer updates the activity database and regenerates `src/static/activities.json`. It uses the export's workout duration for moving time and the difference between the start and end timestamps for elapsed time. Repeated exports of the same workout update its existing record. The importer checks existing runs by start time, distance, and duration and keeps the existing record when it finds a match. Use the optional `--since 2026-01-01T00:00:00+08:00` to limit the import window. Use `--db` and `--output` to try the import without touching existing data.
+
+Set the route privacy ranges before importing. The importer applies them before storing GPS routes in SQLite and saves a digest of each workout ID. Reimport the original export to restore points after reducing a privacy range.
+
+Keep raw exports outside the repository. Check the generated JSON and map before publishing, especially where routes start or end. For automation, run the same command against a local directory after your export files have arrived.
+
+### Daily Google Drive sync with GitHub Actions
+
+1. In Health Auto Export, create a [Google Drive automation](https://help.healthyapps.dev/en/health-auto-export/automations/google-drive/) for Workouts in JSON Version 2. Choose a dedicated folder and manually upload a sample.
+2. Enable the Drive API in Google Cloud, create a dedicated service account and JSON key, and share the export folder with that account as Viewer.
+3. In your repository's Settings → Secrets and variables → Actions, store the key JSON as the secret `HAE_DRIVE_SERVICE_ACCOUNT_JSON`. Store the export folder ID (after `/folders/` in its URL) as `HAE_DRIVE_FOLDER_ID`, either as a secret or a variable.
+4. Manually run Run Data Sync with **Verify Google Drive import without publishing** enabled. Once it passes, set the repository variable `RUN_TYPE` to `health_auto_export` to use the existing daily schedule.
+
+The workflow reads JSON files from the dedicated folder and cleans up the downloaded exports on exit. Preview mode uses a temporary database and skips pushing data and publishing the site.
 
 ## TUI (Terminal UI)
 
@@ -378,7 +406,9 @@ Running Page 3.0 introduces a pluggable theme architecture. Built-in themes incl
 
 ### Switching Themes
 
-Edit `config.yml` and rebuild:
+No separate or rebuild step is needed — all built-in themes ship in one build. Click the layout icon button in the top header icon controls (a map icon in Dashboard, a grid icon in Classic) to switch instantly; the choice is persisted in `localStorage`. You can also open `?theme=classic` or `?theme=dashboard` directly.
+
+`theme_preset` in `config.yml` only sets the initial default theme for first-time visitors:
 
 ```yaml
 # dashboard | classic | custom
@@ -397,7 +427,7 @@ mapbox_token: 'your-token-here'   # https://account.mapbox.com
 avatar: 'https://...'              # Profile avatar URL
 locale: zh                         # zh | en
 theme: dark                        # system | light | dark
-theme_preset: dashboard            # dashboard | classic | custom
+theme_preset: dashboard            # default theme: dashboard | classic | custom (switchable at runtime)
 
 goals:
   Run:
@@ -431,6 +461,22 @@ IGNORE_BEFORE_SAVING =
 ```
 
 You can using `Google map` [Interactive Polyline Encoder Utility](https://developers.google.com/maps/documentation/utilities/polylineutility), to making your `IGNORE_POLYLINE`.
+
+### Indoor routes
+
+Activities without GPS keep their original route, subtype and location data.
+When selected on the dashboard or classic map, they display the most recent
+earlier activity with a usable GPS route and a notice identifying that route.
+If no earlier mapped activity exists, no substitute route is shown. This fallback
+is only for display; it does not change activity distances, exports or the database.
+Configured privacy filters still apply to exported routes.
+
+For SVG posters generated from the database, the grid layout omits activities
+whose stored route is empty or NULL. Other layouts retain their dates and distances
+in activity totals; they do not borrow the frontend's substitute route.
+
+Previously generated routes already stored in `run_page/data.db` cannot reliably be
+distinguished from source routes. Reimport the original activity data to replace them.
 
 ## Download your running data
 
@@ -844,7 +890,7 @@ python run_page/nike_sync.py eyJhbGciThiMTItNGIw******
    ```bash
    python run_page/gpx_to_strava_sync.py xxx xxx xxx
    or
-   python run_page/tcx_to_strava_sync.py xxx xxx xxx --all
+   python run_page/gpx_to_strava_sync.py xxx xxx xxx --all
    ```
 
 4. if you want to all files add args `--all`
@@ -1135,7 +1181,7 @@ python run_page/gen_svg.py --from-db --title "${{ env.TITLE }}" --type github --
 If you want to change the display color of empty data(only github style), please use `--empty-data-color`:
 
 ```bash
-python run_page/gen_svg.py --from-db --title "${{ env.TITLE }}" --type github --athlete "${{ env.ATHLETE }}" --special-distance 10 --special-distance2 20 --special-color yellow --special-color2 red --output assets/github.svg --use-localtime --min-distance 0.5 ----empty-data-color grey
+python run_page/gen_svg.py --from-db --title "${{ env.TITLE }}" --type github --athlete "${{ env.ATHLETE }}" --special-distance 10 --special-distance2 20 --special-color yellow --special-color2 red --output assets/github.svg --use-localtime --min-distance 0.5 --empty-data-color grey
 ```
 
 Generate grid style svg show
